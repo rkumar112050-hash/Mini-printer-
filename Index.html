@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MiniPrint — Thermal Print Studio</title>
+<style>
+:root{--ink:#172033;--muted:#667085;--line:#e5e7eb;--blue:#2457d6;--bg:#f4f6fb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:#111827;color:white;padding:18px 16px}header h1{font-size:22px;margin:0}header p{margin:4px 0 0;color:#cbd5e1;font-size:13px}
+main{max-width:900px;margin:18px auto;padding:0 14px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 4px 16px #1018280a}
+h2{font-size:17px;margin:0 0 12px}.tabs{display:flex;gap:8px;margin-bottom:14px}.tab{border:1px solid var(--line);background:#fff;padding:9px 13px;border-radius:10px;font-weight:650;cursor:pointer}.tab.active{background:#eaf0ff;border-color:#9bb5ff;color:#1746b5}
+label{display:block;font-size:12px;font-weight:650;color:#475467;margin:10px 0 5px}input,textarea,select{width:100%;padding:10px;border:1px solid #d0d5dd;border-radius:9px;font:inherit;font-size:14px;background:white}textarea{min-height:65px;resize:vertical}.items{display:grid;grid-template-columns:1fr 82px 86px;gap:7px;margin-top:7px}.items input{min-width:0}.small{font-size:12px;color:var(--muted);line-height:1.5}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.btn{border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer}.primary{background:var(--blue);color:white}.secondary{background:#eef2f6;color:#344054}.danger{background:#fff0f0;color:#b42318}
+.preview-wrap{display:flex;justify-content:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;padding:12px;min-height:280px}
+.receipt{background:white;color:#111;width:58mm;max-width:100%;padding:4mm 3mm;font-family:Arial,sans-serif;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.receipt h3{text-align:center;font-size:17px;margin:0 0 4px}.center{text-align:center}.dash{border-top:1px dashed #222;margin:7px 0}.rrow{display:flex;justify-content:space-between;gap:8px}.rrow span:last-child{text-align:right}.receipt table{width:100%;border-collapse:collapse;font-size:11px}.receipt td{padding:3px 0;vertical-align:top}.receipt td:last-child{text-align:right}.total{font-weight:bold;font-size:14px}.emoji-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.emoji{border:1px solid var(--line);border-radius:10px;background:#fff;font-size:28px;padding:10px;cursor:pointer}.emoji.selected{border:2px solid var(--blue);background:#eef3ff}.emoji-paper{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}.emoji-paper div{font-size:28px;padding:7px 2px;border:1px dashed #bbb;border-radius:6px}.emoji-paper small{display:block;font-size:9px;margin-top:3px}
+.notice{background:#fff8e6;border:1px solid #f5d98b;border-radius:12px;padding:11px 12px;font-size:12px;line-height:1.5;color:#684b08;margin-top:14px}
+@media(max-width:700px){main{grid-template-columns:1fr}.panel{padding:14px}}
+@media print{
+ @page{size:58mm auto;margin:0}
+ html,body{width:58mm;margin:0!important;padding:0!important;background:white}
+ header,.no-print,main>.panel:first-child{display:none!important}
+ main{display:block;margin:0;padding:0;width:58mm}
+ .panel{border:0;box-shadow:none;border-radius:0;padding:0}
+ .preview-wrap{display:block;border:0;border-radius:0;padding:0;min-height:0;background:white}
+ .receipt{width:58mm;max-width:none;padding:3mm 2.5mm}
+}
+</style>
+</head>
+<body>
+<header><h1>🧾 MiniPrint Studio</h1><p>2-inch (58mm) Bluetooth Thermal Printer ke liye mini bill aur emoji print maker</p></header>
+<main>
+<section class="panel no-print">
+ <div class="tabs">
+  <button class="tab active" id="billTab" onclick="showMode('bill')">🧾 Bill Maker</button>
+  <button class="tab" id="emojiTab" onclick="showMode('emoji')">😎 Emoji Print</button>
+  <button class="tab" id="imageTab" onclick="showMode('image')">🖼️ Gallery Photo</button>
+ </div>
+ <div id="billForm">
+  <h2>Apna bill banayein</h2>
+  <label>Dukaan / Business ka naam</label><input id="shop" value="MY SHOP" maxlength="40">
+  <label>Mobile number (optional)</label><input id="phone" placeholder="Mobile number">
+  <label>Bill number</label><input id="billno" value="001">
+  <label>Customer name (optional)</label><input id="customer" placeholder="Customer name">
+  <label>Items — naam, quantity, rate (₹)</label>
+  <div id="items">
+   <div class="items"><input placeholder="Item name" value="Product 1" class="iname"><input type="number" min="0" value="1" class="qty" aria-label="Quantity"><input type="number" min="0" step=".01" value="50" class="rate" aria-label="Rate"></div>
+  </div>
+  <div class="actions"><button class="btn secondary" onclick="addItem()">+ Add item</button></div>
+  <label>Extra note</label><input id="note" placeholder="Thank you! Visit again">
+ </div>
+ <div id="imageForm" hidden>
+  <h2>Gallery se photo print karein</h2>
+  <label>Mobile gallery se image chunें</label>
+  <input id="galleryImage" type="file" accept="image/*">
+  <label>Photo ka size</label>
+  <select id="photoWidth"><option value="180">Small</option><option value="260" selected>Medium</option><option value="340">Large</option></select>
+  <p class="small">Photo black-and-white thermal style mein print preview hogi. Behtar result ke liye clear, bright photo chunें.</p>
+ </div>
+ <div id="emojiForm" hidden>
+  <h2>Chhote cartoon / emoji print karein</h2>
+  <p class="small">Emoji chunne ke liye tap karein. Printer aur font support ke hisaab se kuch emoji black-white ya blank aa sakte hain.</p>
+  <div class="emoji-grid" id="emojiChoices"></div>
+  <label>Caption (optional)</label><input id="caption" placeholder="Have a nice day!">
+  <label>Emoji size</label><select id="emojiSize"><option value="24">Small</option><option value="32" selected>Medium</option><option value="42">Large</option></select>
+  <div class="actions"><button class="btn secondary" onclick="clearEmojis()">Clear selection</button></div>
+ </div>
+ <div class="actions"><button class="btn primary" onclick="window.print()">🖨️ Print / Save PDF</button><button class="btn secondary" onclick="updatePreview()">Refresh preview</button></div>
+ <div class="notice"><b>Bluetooth note:</b> Phone settings me printer pair karein. Print dabane par Android ka print dialog khul sakta hai. Agar printer list me na aaye, apne printer ka companion/ESC-POS app use karein. Normal website har Bluetooth Classic printer se direct connect nahi kar sakti.</div>
+</section>
+<section class="panel">
+ <h2>Print preview <span class="small">(58mm width)</span></h2>
+ <div class="preview-wrap"><div class="receipt" id="receipt"></div></div>
+ <p class="small no-print" style="margin-top:12px">Tip: Printer settings me paper width 58mm, scale 100%, margins none/zero aur density apne printer ke hisaab se set karein.</p>
+</section>
+</main>
+<script>
+const emojiList=['😀','😎','😂','🥰','😍','🤩','😜','🤗','🐱','🐶','🐼','🐻','🦊','🐸','🐵','🐰','🐥','🦄','⭐','❤️','🔥','🎉','🌈','🍕'];
+let selected=['😀','😎','🐱','⭐'];
+function showMode(mode){
+ document.getElementById('billForm').hidden=mode!=='bill';
+ document.getElementById('emojiForm').hidden=mode!=='emoji';
+ document.getElementById('imageForm').hidden=mode!=='image';
+ document.getElementById('billTab').classList.toggle('active',mode==='bill');
+ document.getElementById('emojiTab').classList.toggle('active',mode==='emoji');
+ document.getElementById('imageTab').classList.toggle('active',mode==='image');
+ updatePreview();
+}
+function addItem(){
+ const d=document.createElement('div');d.className='items';
+ d.innerHTML='<input placeholder="Item name" class="iname"><input type="number" min="0" value="1" class="qty" aria-label="Quantity"><input type="number" min="0" step=".01" value="0" class="rate" aria-label="Rate">';
+ document.getElementById('items').appendChild(d);updatePreview();
+}
+function money(n){return '₹'+Number(n||0).toFixed(2)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function renderEmojiChoices(){
+ const root=document.getElementById('emojiChoices');root.innerHTML='';
+ emojiList.forEach(e=>{const b=document.createElement('button');b.className='emoji'+(selected.includes(e)?' selected':'');b.textContent=e;b.type='button';b.onclick=()=>{selected=selected.includes(e)?selected.filter(x=>x!==e):[...selected,e];renderEmojiChoices();updatePreview();};root.appendChild(b);});
+}
+function clearEmojis(){selected=[];renderEmojiChoices();updatePreview();}
+let galleryDataUrl='';
+document.getElementById('galleryImage').addEventListener('change', e=>{
+ const file=e.target.files && e.target.files[0];
+ if(!file){galleryDataUrl='';updatePreview();return;}
+ const reader=new FileReader();
+ reader.onload=()=>{galleryDataUrl=reader.result;updatePreview();};
+ reader.readAsDataURL(file);
+});
+function updatePreview(){
+ const root=document.getElementById('receipt');
+ if(document.getElementById('imageForm').hidden===false){
+  const width=Number(document.getElementById('photoWidth').value||260);
+  root.innerHTML=galleryDataUrl
+   ? `<div class="center"><img src="${galleryDataUrl}" style="display:block;width:${width}px;max-width:100%;height:auto;margin:0 auto;filter:grayscale(1) contrast(1.25)"></div>`
+   : '<div class="center" style="padding:30px 4px">🖼️<br>Gallery se photo select karein</div>';
+  return;
+ }
+ if(document.getElementById('emojiForm').hidden===false){
+  const size=document.getElementById('emojiSize').value;
+  root.innerHTML=`<div class="center" style="font-weight:bold">EMOJI PRINT</div><div class="dash"></div><div class="emoji-paper">${selected.map(e=>`<div style="font-size:${size}px">${e}</div>`).join('')}</div><div class="dash"></div><div class="center">${esc(document.getElementById('caption').value||'')}</div>`;
+  return;
+ }
+ let total=0,rows='';
+ document.querySelectorAll('#items .items').forEach(row=>{
+  const name=row.querySelector('.iname').value||'Item';
+  const q=Number(row.querySelector('.qty').value||0),r=Number(row.querySelector('.rate').value||0),sum=q*r;total+=sum;
+  rows+=`<tr><td>${esc(name)}<br><small>${q} × ${money(r)}</small></td><td>${money(sum)}</td></tr>`;
+ });
+ root.innerHTML=`<h3>${esc(document.getElementById('shop').value||'MY SHOP')}</h3><div class="center">${esc(document.getElementById('phone').value)}</div><div class="dash"></div><div class="rrow"><span>Bill: ${esc(document.getElementById('billno').value)}</span><span>${new Date().toLocaleDateString('en-IN')}</span></div>${document.getElementById('customer').value?`<div>Customer: ${esc(document.getElementById('customer').value)}</div>`:''}<div class="dash"></div><table>${rows}</table><div class="dash"></div><div class="rrow total"><span>TOTAL</span><span>${money(total)}</span></div><div class="dash"></div><div class="center">${esc(document.getElementById('note').value||'Thank you! Visit again')}</div>`;
+}
+document.addEventListener('input',e=>{if(e.target.closest('.panel'))updatePreview();});
+renderEmojiChoices();updatePreview();
+</script>
+</body>
+</html>
